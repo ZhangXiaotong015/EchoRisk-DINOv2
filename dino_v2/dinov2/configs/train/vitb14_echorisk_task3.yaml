@@ -1,0 +1,183 @@
+MODEL:
+  WEIGHTS: ''
+compute_precision:
+  grad_scaler: false   # BF16 不需要 GradScaler
+  teacher:
+    backbone:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+    dino_head:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+    ibot_head:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+  student:
+    backbone:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+    dino_head:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+    ibot_head:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+dino:
+  loss_weight: 1.0
+  head_n_prototypes: 16384
+  head_bottleneck_dim: 256
+  head_nlayers: 3
+  head_hidden_dim: 2048
+  koleo_loss_weight: 0.1
+ibot:
+  loss_weight: 1.0
+  mask_sample_probability: 0.3
+  mask_ratio_min_max:
+  - 0.05
+  - 0.3
+  separate_head: true
+  head_n_prototypes: 16384
+  head_bottleneck_dim: 256
+  head_nlayers: 3
+  head_hidden_dim: 2048
+train:
+  exp_name: temp #inference_task3
+  batch_size_per_gpu: 8 #2 #8
+  num_workers: 1 #0
+  saveckp_freq: -1
+  OFFICIAL_EPOCH_LENGTH: 32 #78
+  csv_file: "task3_train_pred_ed_es.csv"
+  dicom_root: "data/dicom/train"
+  label_csv_path: "data/labels/task3_train.csv"
+  labelLVEF_csv_path: ""
+  indices_root: "data/sharded_dino_tensors_16FramesPerCycle/train" 
+  output_dir: "outputs/{exp_name}"
+  num_frames_per_cycle: 16 #8
+  max_cycles: 2
+  transform:
+    img_size: 224                # DINOv2 推荐的标准分辨率 (224x224)
+    degrees: 10                  # 温和的随机旋转最大角度
+    brightness: 0.1              # 亮度轻微抖动范围
+    contrast: 0.1                # 对比度轻微抖动范围
+    dino_mean: [0.485, 0.456, 0.406] # DINOv2 / ImageNet 官方均值
+    dino_std: [0.229, 0.224, 0.225]  # DINOv2 / ImageNet 官方标准差
+    # 针对超声扇形区域优化的 Crop 比例
+    global_scale: [0.6, 1.0]      # 全局视野：保证覆盖绝大部分心脏结构
+    local_scale: [0.25, 0.5]      # 局部视野：调大比例（25%~50%），确保能装下心肌局部
+student:
+  arch: vit_base
+  patch_size: 14
+  drop_path_rate: 0.2   # 建议比大模型低一些
+  layerscale: 1.0e-05
+  drop_path_uniform: true
+  pretrained_weights: "/app/dino_v2/dinov2/pretrain/dinov2_vitb14_pretrain.pth"
+  task12_checkpoint_path: "outputs/task12_weights_for_task3/model_0002399.pth"
+  ffn_layer: "mlp"
+  block_chunks: 0
+  qkv_bias: true
+  proj_bias: true
+  ffn_bias: true
+  num_register_tokens: 0
+  interpolate_antialias: true
+  interpolate_offset: 0.1
+  in_chans: 3
+  channel_adaptive: false
+teacher:
+  momentum_teacher: 0.996
+  final_momentum_teacher: 0.9995
+  warmup_teacher_temp: 0.04
+  teacher_temp: 0.07
+  warmup_teacher_temp_epochs: 1
+  in_chans: 3
+  channel_adaptive: false
+optim:
+  epochs: 20 #30
+  weight_decay: 0.02
+  weight_decay_end: 0.05 #0.3
+  base_lr: 0.001 #0.004  # learning rate for a batch size of 1024
+  lr: 0.0
+  warmup_epochs: 5
+  min_lr: 1.0e-06
+  clip_grad: 0.5 #3.0
+  freeze_last_layer_epochs: 0 #2
+  scaling_rule: sqrt_wrt_1024
+  patch_embed_lr_mult: 1.0 #0.2
+  layerwise_decay: 1.0 #0.9
+  adamw_beta1: 0.9
+  adamw_beta2: 0.999
+optim_distill:
+  epochs: 20
+  lora_lr: 2e-4   # LoRA 特征蒸馏专用学习率
+  min_lr: 1.0e-06
+  warmup_epochs: 8
+  weight_decay: 0.0
+  adamw_beta1: 0.9
+  adamw_beta2: 0.999
+  rank: 4
+  alpha: 1.0
+  distill: true
+  accumulation_steps: 4 #16 #8 
+task_cls:
+  lambda_distill: 1.0
+  num_classes: 2 #16
+  lambda_tox: 1.0
+  lambda_lvef: 0.0
+  lambda_bio: 0.0
+crops:
+  local_crops_size: 112 # target resize size of cropped B-mode and spectrum
+  local_crops_number: 4
+  global_crops_size: 224
+  global_crops_number: 2
+evaluation:
+  mode: "knn_distill_official_TTA"
+  k: 20 # neighbor numbers
+  n_tries: 1
+  n_samples_per_class: 51
+  eval_period_iterations: 4 #16 #78
+  batch_size_per_gpu: 8 #32 #128
+  num_workers: 2 #0
+  csv_file: "task3_val_pred_ed_es.csv"
+  dicom_root: "data/dicom/val"
+  label_csv_path: "data/labels/task3_val.csv"
+  labelLVEF_csv_path: ""
+  indices_root: "data/sharded_dino_tensors_16FramesPerCycle/val" 
+  num_frames_per_cycle: 16 #8       # 必须与 train 一致，保证每个心动周期的采样率相同
+  max_cycles: 2                 # 必须与 train 一致，保证视频的总帧数完全对齐
+  transform:
+    img_size: 224                # 必须与 train 一致，DINOv2 标准图像尺寸
+    dino_mean: [0.485, 0.456, 0.406] # 死守官方均值
+    dino_std: [0.229, 0.224, 0.225]  # 死守官方方差
+  output_dir: "outputs/{exp_name}/eval_results"
+inference:
+  exp_name: temp_inference_task3 
+  dicom_root: /input
+  label_csv_path: ""
+  labelLVEF_csv_path: "" 
+  output_dir: /output 
+  task3_checkpoint_path: "/app/dino_v2/dinov2/pretrain/task3.pth"
+  num_frames_per_cycle: 16
+  max_cycles: 2
+  batch_size_per_gpu: 1
+  num_workers: 8
+  transform:
+    img_size: 224                # 必须与 train 一致，DINOv2 标准图像尺寸
+    dino_mean: [0.485, 0.456, 0.406] # 死守官方均值
+    dino_std: [0.229, 0.224, 0.225]  # 死守官方方差
