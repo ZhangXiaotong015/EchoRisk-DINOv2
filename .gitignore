@@ -1,0 +1,15 @@
+# IDE
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Model weights / large artifacts
+*.pth
+*.pt
+*.ckpt
+
+# Local logs
+*.log
