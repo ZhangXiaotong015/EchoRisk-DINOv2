@@ -1,3 +1,5 @@
+> **Note:** If you need to train the models, please switch to the `train_infer` branch.
+
 # EchoRisk-MICCAI 2026 — Inference Container
 
 Early prediction of cancer-therapy-induced cardiotoxicity from echocardiography.
