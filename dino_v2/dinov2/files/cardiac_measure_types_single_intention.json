@@ -1,0 +1,23 @@
+{
+  "AR": "Aortic Regurgitation",
+  "ARAVO": null,
+  "AVO": "Aortic Valve Opening",
+  "MR": "Mitral Regurgitation",
+  "MRMvtrace": null,
+  "Mvtrace": "Mitral Valve Trace",
+  "NoOrganCW": "No Organ",
+  "PR": "Pulmonic Regurgitation",
+  "PRPVO": null,
+  "PVO": "Pulmonary Vein Opening",
+  "TR": "Tricuspid Regurgitation",
+  "LVOT": "Left Ventricular Outflow Tract",
+  "MVEA": "Mitral Valve E-wave Acceleration",
+  "NoOrganPW": "No Organ",
+  "PulmVein": "Pulmonary Vein",
+  "RVOT": "Right Ventricular Outflow Tract",
+  "TVEA": "Tricuspid Valve E-wave Acceleration",
+  "LAT": "Lateral Wall",
+  "NoOrganTVD": "No Organ",
+  "RV": "Right Ventricle",
+  "SEP": "Septum"
+}

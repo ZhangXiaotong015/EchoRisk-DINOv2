@@ -1,0 +1,204 @@
+MODEL:
+  WEIGHTS: ''
+compute_precision:
+  grad_scaler: false
+  teacher:
+    backbone:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+    dino_head:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+    ibot_head:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+  student:
+    backbone:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+    dino_head:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+    ibot_head:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+dino:
+  loss_weight: 1.0
+  head_n_prototypes: 16384
+  head_bottleneck_dim: 256
+  head_nlayers: 3
+  head_hidden_dim: 2048
+  koleo_loss_weight: 0.1
+ibot:
+  loss_weight: 1.0
+  mask_sample_probability: 0.3
+  mask_ratio_min_max:
+  - 0.05
+  - 0.3
+  separate_head: true
+  head_n_prototypes: 16384
+  head_bottleneck_dim: 256
+  head_nlayers: 3
+  head_hidden_dim: 2048
+train:
+  exp_name: temp
+  batch_size_per_gpu: 8
+  num_workers: 1
+  saveckp_freq: -1
+  OFFICIAL_EPOCH_LENGTH: 32
+  csv_file: /path/to/echorisk/task3_train_pred_ed_es.csv
+  dicom_root: /mnt/d/EchoRisk/Task3_public/Task3/public/dicom/train
+  label_csv_path: /mnt/d/EchoRisk/Task3_public/Task3/public/labels/task3_train.csv
+  labelLVEF_csv_path: ''
+  indices_root: /mnt/d/EchoRisk/Task3_public/Task3/public/sharded_dino_tensors_16FramesPerCycle/train
+  output_dir: /path/to/echorisk/dino_v2/dinov2/outputs/{exp_name}
+  num_frames_per_cycle: 16
+  max_cycles: 2
+  transform:
+    img_size: 224
+    degrees: 10
+    brightness: 0.1
+    contrast: 0.1
+    dino_mean:
+    - 0.485
+    - 0.456
+    - 0.406
+    dino_std:
+    - 0.229
+    - 0.224
+    - 0.225
+    global_scale:
+    - 0.6
+    - 1.0
+    local_scale:
+    - 0.25
+    - 0.5
+student:
+  arch: vit_base
+  patch_size: 14
+  drop_path_rate: 0.2
+  layerscale: 1.0e-05
+  drop_path_uniform: true
+  pretrained_weights: /path/to/echorisk/dino_v2/pretrained/dinov2_vitb14_pretrain.pth
+  task12_checkpoint_path: /path/to/echorisk/dino_v2/dinov2/outputs/16frames_dualLoRA_task1_2_weights_for_task3/resume_model/model_0002399.pth
+  ffn_layer: mlp
+  block_chunks: 0
+  qkv_bias: true
+  proj_bias: true
+  ffn_bias: true
+  num_register_tokens: 0
+  interpolate_antialias: true
+  interpolate_offset: 0.1
+  in_chans: 3
+  channel_adaptive: false
+teacher:
+  momentum_teacher: 0.996
+  final_momentum_teacher: 0.9995
+  warmup_teacher_temp: 0.04
+  teacher_temp: 0.07
+  warmup_teacher_temp_epochs: 1
+  in_chans: 3
+  channel_adaptive: false
+optim:
+  epochs: 20
+  weight_decay: 0.02
+  weight_decay_end: 0.05
+  base_lr: 0.001
+  lr: 8.838834764831845e-05
+  warmup_epochs: 5
+  min_lr: 1.0e-06
+  clip_grad: 0.5
+  freeze_last_layer_epochs: 0
+  scaling_rule: sqrt_wrt_1024
+  patch_embed_lr_mult: 1.0
+  layerwise_decay: 1.0
+  adamw_beta1: 0.9
+  adamw_beta2: 0.999
+optim_distill:
+  epochs: 20
+  lora_lr: 0.0002
+  min_lr: 1.0e-06
+  warmup_epochs: 8
+  weight_decay: 0.0
+  adamw_beta1: 0.9
+  adamw_beta2: 0.999
+  rank: 4
+  alpha: 1.0
+  distill: true
+  accumulation_steps: 4
+task_cls:
+  lambda_distill: 1.0
+  num_classes: 2
+  lambda_tox: 1.0
+  lambda_lvef: 0.0
+  lambda_bio: 0.0
+crops:
+  local_crops_size: 112
+  local_crops_number: 4
+  global_crops_size: 224
+  global_crops_number: 2
+evaluation:
+  mode: knn_distill_official_TTA
+  k: 20
+  n_tries: 1
+  n_samples_per_class: 51
+  eval_period_iterations: 4
+  batch_size_per_gpu: 8
+  num_workers: 2
+  csv_file: /path/to/echorisk/task3_val_pred_ed_es.csv
+  dicom_root: /mnt/d/EchoRisk/Task3_public/Task3/public/dicom/val
+  label_csv_path: /mnt/d/EchoRisk/Task3_public/Task3/public/labels/task3_val.csv
+  labelLVEF_csv_path: ''
+  indices_root: /mnt/d/EchoRisk/Task3_public/Task3/public/sharded_dino_tensors_16FramesPerCycle/val
+  num_frames_per_cycle: 16
+  max_cycles: 2
+  transform:
+    img_size: 224
+    dino_mean:
+    - 0.485
+    - 0.456
+    - 0.406
+    dino_std:
+    - 0.229
+    - 0.224
+    - 0.225
+  output_dir: /path/to/echorisk/dino_v2/dinov2/outputs/{exp_name}/eval_results
+inference:
+  exp_name: inference_task3
+  dicom_root: /mnt/d/EchoRisk/Task3_public/Task3/public/dicom/val
+  label_csv_path: /mnt/d/EchoRisk/Task3_public/Task3/public/labels/task3_val.csv
+  labelLVEF_csv_path: ''
+  output_dir: /path/to/echorisk/dino_v2/dinov2/outputs/{exp_name}/eval_results
+  task3_checkpoint_path: /path/to/echorisk/dino_v2/dinov2/outputs/offlineTrain_onlineValTTA5_task3/resume_model/model_0000007.pth
+  num_frames_per_cycle: 16
+  max_cycles: 2
+  batch_size_per_gpu: 1
+  num_workers: 8
+  transform:
+    img_size: 224
+    dino_mean:
+    - 0.485
+    - 0.456
+    - 0.406
+    dino_std:
+    - 0.229
+    - 0.224
+    - 0.225

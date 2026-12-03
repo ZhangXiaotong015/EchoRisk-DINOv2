@@ -1,0 +1,171 @@
+MODEL:
+  WEIGHTS: ''
+compute_precision:
+  grad_scaler: false
+  teacher:
+    backbone:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+    dino_head:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+    ibot_head:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+  student:
+    backbone:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+    dino_head:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+    ibot_head:
+      sharding_strategy: SHARD_GRAD_OP
+      mixed_precision:
+        param_dtype: fp32
+        reduce_dtype: bfloat16
+        buffer_dtype: fp32
+dino:
+  loss_weight: 1.0
+  head_n_prototypes: 16384
+  head_bottleneck_dim: 256
+  head_nlayers: 3
+  head_hidden_dim: 2048
+  koleo_loss_weight: 0.1
+ibot:
+  loss_weight: 1.0
+  mask_sample_probability: 0.3
+  mask_ratio_min_max:
+  - 0.05
+  - 0.3
+  separate_head: true
+  head_n_prototypes: 16384
+  head_bottleneck_dim: 256
+  head_nlayers: 3
+  head_hidden_dim: 2048
+train:
+  exp_name: debug_rank4_alpha1
+  batch_size_per_gpu: 2
+  num_workers: 0
+  saveckp_freq: -1
+  OFFICIAL_EPOCH_LENGTH: 50
+  csv_file: /path/to/echorisk/task2_train_pred_ed_es.csv
+  dicom_root: /mnt/d/EchoRisk/Task2_public/Task2/public/dicom/train
+  label_csv_path: /mnt/d/EchoRisk/Task2_public/Task2/public/labels/task2_train.csv
+  output_dir: /path/to/echorisk/dino_v2/dinov2/outputs/{exp_name}
+  num_frames_per_cycle: 8
+  max_cycles: 2
+  transform:
+    img_size: 224
+    degrees: 10
+    brightness: 0.1
+    contrast: 0.1
+    dino_mean:
+    - 0.485
+    - 0.456
+    - 0.406
+    dino_std:
+    - 0.229
+    - 0.224
+    - 0.225
+    global_scale:
+    - 0.6
+    - 1.0
+    local_scale:
+    - 0.25
+    - 0.5
+student:
+  arch: vit_base
+  patch_size: 14
+  drop_path_rate: 0.2
+  layerscale: 1.0e-05
+  drop_path_uniform: true
+  pretrained_weights: /path/to/echorisk/dino_v2/pretrained/dinov2_vitb14_pretrain.pth
+  ffn_layer: mlp
+  block_chunks: 0
+  qkv_bias: true
+  proj_bias: true
+  ffn_bias: true
+  num_register_tokens: 0
+  interpolate_antialias: true
+  interpolate_offset: 0.1
+  in_chans: 3
+  channel_adaptive: false
+teacher:
+  momentum_teacher: 0.99
+  final_momentum_teacher: 1.0
+  warmup_teacher_temp: 0.05
+  teacher_temp: 0.08
+  warmup_teacher_temp_epochs: 15
+  in_chans: 3
+  channel_adaptive: false
+optim:
+  epochs: 300
+  weight_decay: 0.02
+  weight_decay_end: 0.05
+  base_lr: 0.004
+  lr: 0.0001767766952966369
+  warmup_epochs: 1
+  min_lr: 1.0e-06
+  clip_grad: 0.5
+  freeze_last_layer_epochs: 2
+  scaling_rule: sqrt_wrt_1024
+  patch_embed_lr_mult: 0.2
+  layerwise_decay: 0.9
+  adamw_beta1: 0.9
+  adamw_beta2: 0.999
+optim_distill:
+  lora_lr: 0.0002
+  weight_decay: 0.0
+  adamw_beta1: 0.9
+  adamw_beta2: 0.999
+  rank: 4
+  alpha: 1.0
+  accumulation_steps: 16
+task_cls:
+  num_classes: 16
+  lambda_cls: 1.0
+crops:
+  local_crops_size: 112
+  local_crops_number: 4
+  global_crops_size: 224
+  global_crops_number: 2
+evaluation:
+  mode: knn_distill
+  k: 20
+  n_tries: 1
+  n_samples_per_class: 200
+  eval_period_iterations: 100
+  batch_size_per_gpu: 8
+  num_workers: 0
+  csv_file: /path/to/echorisk/task2_val_pred_ed_es.csv
+  dicom_root: /mnt/d/EchoRisk/Task2_public/Task2/public/dicom/val
+  label_csv_path: /mnt/d/EchoRisk/Task2_public/Task2/public/labels/task2_val.csv
+  num_frames_per_cycle: 8
+  max_cycles: 2
+  transform:
+    img_size: 224
+    dino_mean:
+    - 0.485
+    - 0.456
+    - 0.406
+    dino_std:
+    - 0.229
+    - 0.224
+    - 0.225
+  output_dir: /path/to/echorisk/dino_v2/dinov2/outputs/{exp_name}/eval_results
